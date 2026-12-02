@@ -1,0 +1,106 @@
+# 線圈磁場模擬共用 API
+
+本文件定義待實作的 v0.1 介面，Day 2 由三人確認。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
+
+## 資料模型與方向
+
+預定公開匯入點：src.physics、src.optimization、src.visualization。開發環境先以專案根目錄執行，正式匯入方式在建立套件時驗證。
+
+```python
+@dataclass(frozen=True)
+class Coil:
+    radius_m: float
+    current_A: float
+    turns: int
+    center_m: tuple[float, float, float]
+
+# 第一版均為平行 XY 平面的圓線圈。
+# 從 +z 朝 -z 看，current_A > 0 為逆時針。
+# current_A 可為負數或零；turns 為正整數。
+```
+
+radius_m 必須有限且 >0，turns 必須為正整數（拒絕 bool），center_m 必須恰有三個有限數。current_A 必須有限。任意旋轉留待擴充，第一版不加入未實作的 normal 欄位。
+
+## A 核心求解
+
+```python
+def calculate_field(
+    points, coils, *, segments=360, exclusion_m=1e-4, chunk_size=256
+) -> np.ndarray: ...
+```
+
+| 項目 | 契約 |
+| --- | --- |
+| points | 可轉為 float64 的有限數陣列，形狀 (P,3)；單點仍須用 (1,3) |
+| coils | Coil 序列，依序疊加 |
+| 回傳 | float64 陣列 (P,3)，欄依序 Bx、By、Bz，單位 T；保留輸入點順序 |
+| 空輸入 | 空 points 回傳 (0,3)；空 coils 對所有點回傳零向量 |
+| segments | 每圈等角線段數，整數 ≥16，拒絕 bool |
+| exclusion_m | 有限正數，是幾何排除距離，不是實體線徑 |
+| chunk_size | 正整數，僅影響記憶體配置，不應改變物理結果 |
+| 錯誤 | 不符形狀、非有限值、非法參數統一 ValueError，訊息指出欄位 |
+
+求解使用閉合多邊形弦段的中點近似。每一觀察點到任一「非零電流線圈」任一閉合弦段的最短距離 ≤ exclusion_m 時，該點整列回傳 NaN；不可只檢查弦中點距離。其餘點正常求和。B 用 np.isfinite(B).all(axis=1) 遮罩；C 遇無效點必須報錯，不可自行刪點讓目標區域隨候選間距改變。零電流線圈不觸發排除。
+
+```python
+coil = Coil(radius_m=0.1, current_A=1.0, turns=100,
+            center_m=(0.0, 0.0, 0.0))
+B = calculate_field(np.array([[0., 0., 0.]]), [coil])
+# shape (1,3)，Bx/By 接近零，Bz 接近 +6.2831853e-4 T。
+# 這是解析基準，不是已執行結果。
+```
+
+## C 取樣與均勻度
+
+```python
+def sample_sphere(radius_m: float, grid_n: int = 11) -> np.ndarray: ...
+def evaluate_uniformity(B: np.ndarray, *, min_mean_T=1e-12) -> dict: ...
+```
+
+sample_sphere 在以原點為中心的 [-a,a]³ 產生 grid_n³ 格點，依 x、y、z 順序以 indexing='ij' 展平，保留 x²+y²+z²≤a²（僅邊界比較可用明確記錄的浮點容差），包含中心、不重複。radius_m 有限且 >0，grid_n 為奇數且 ≥3。此為固定點集的等權指標，並非精確體積積分。
+
+evaluate_uniformity 要求非空 (P,3) 有限陣列。令 b̄=mean(B,axis=0)、m=||b̄||、δ_i=||B_i-b̄||：
+
+```text
+u_rms = sqrt(mean(δ_i²))/m       主最佳化指標，無因次
+u_max = max(δ_i)/m              輔助最壞點偏差，無因次
+```
+
+回傳 mean_B_T（三元素串列）、mean_norm_T（m）、u_rms、u_max、sample_count。min_mean_T 必須有限且 >0；若 m≤min_mean_T，或有 NaN/Inf，拋 ValueError。u_rms 同時反映方向與大小差異，不能換成 |B| 的變異係數卻沿用相同欄名。反向線圈中心場接近零，不適用此指標。
+
+## C 間距掃描
+
+```python
+def optimize_spacing(
+    *, radius_m: float, current_A: float, turns: int,
+    points: np.ndarray, ratios: np.ndarray, segments=360,
+    exclusion_m=1e-4
+) -> dict: ...
+```
+
+每一 ratio=d/R，建立相同線圈於 (0,0,±d/2)，呼叫同一 calculate_field 與 evaluate_uniformity。要求 current_A>0，ratios 為非空一維、有限正數且嚴格遞增；points 必須固定且非空。其餘驗證沿用核心規格。任何候選出現無效點或無法定義指標時即拋 ValueError，訊息標示 ratio，不默默忽略。掃描可重現，若主指標完全相同，取最小 ratio。
+
+回傳字典：best_ratio、best_spacing_m、best_u_rms、boundary_best（最佳點是否在此次 ratios 的端點）、rows（依 ratio 排序的紀錄串列）。rows 每列欄位如下：
+
+```text
+ratio,spacing_m,u_rms,u_max,mean_Bx_T,mean_By_T,mean_Bz_T,
+mean_norm_T,sample_count,segments,runtime_s
+```
+
+ratio、u_rms、u_max 無因次；runtime_s 為該候選求解與指標計算的實測秒數。不得回傳預填的假時間。粗掃與細掃分別保留結果，最後合併比較並說明邊界解；兩次掃描共用相同 points。
+
+## B 圖形與匯出
+
+```python
+def plot_field_3d(points, B, coils) -> plotly.graph_objects.Figure: ...
+def plot_slice(points, B, *, plane: str, coordinate_m: float
+               ) -> plotly.graph_objects.Figure: ...
+```
+
+points、B 均為對齊的 (P,3)。plot_slice 的 plane 限 xy/xz/yz；點須位於 coordinate_m 指定平面上的完整規則格點，容差 1e-10 m，以座標排序重建網格，不依賴呼叫端展平順序。不合格輸入拋 ValueError。熱力圖顯示 ||B||，無效值留白並標示；3D 圖濾除 NaN、零向量不做除零正規化，註明箭頭是否經正規化。圖軸標 m 或顯示換算後單位，色條標 T 或 μT。
+
+圖形函式只回傳 Figure，不寫檔、不重新求解。B 的介面處理 Figure HTML 匯出，C 負責掃描 CSV 匯出。CSV 使用 UTF-8、英文欄名與 SI 數值，另保存同名參數 JSON（線圈、取樣、排除距離、粗細掃範圍、版本、日期、硬體），points 另存 x_m,y_m,z_m CSV 以便精確重現。
+
+## 首次串接樣例
+
+A 提供「原點單圈、兩個軸上點」與「d/R=1 雙圈、固定球內點」兩組真實輸出。B 可先用固定示意向量檢查畫圖，但畫面需標示測試資料；C 可先用軸上解析解開發掃描，不能把軸上取樣結果標為三維球域最佳化。Day 3 兩組都換接正式求解器。
