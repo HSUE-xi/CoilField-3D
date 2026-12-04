@@ -1,4 +1,4 @@
-# A 組物理核心與解析驗證
+# A 模組物理核心與解析驗證
 
 ## 模型與實作
 
@@ -51,12 +51,12 @@ Bx(z) = By(z) = 0
 
 離軸測試為對稱與線性檢查，不是任意離軸點的獨立解析解驗證；此階段不宣稱已完成所有空間位置的精度認證。
 
-## 數據與交接
+## 數據與模組串接
 
 - [軸上 41 點數據](../results/single_coil_axis.csv)：觀察點、數值場、解析場、相對誤差。
 - [線段數收斂](../results/single_coil_convergence.csv)：四組線段數、最大誤差、橫向殘差與中心場。
 - [重現參數](../results/single_coil_parameters.json)：線圈、取樣、排除距離、演算法與版本。
 
-B 組可直接使用 `from src.physics import Coil, calculate_field`；依 np.isfinite(B).all(axis=1) 遮罩無效點。C 組可傳入固定點集並改變線圈位置，不需重寫公式。第一版支援多圈求和，但尚無最佳化、任意旋轉或視覺化。
+B 模組可直接使用 `from src.physics import Coil, calculate_field`；依 np.isfinite(B).all(axis=1) 遮罩無效點。C 模組可傳入固定點集並改變線圈位置，不需重寫公式。A 模組支援多圈求和，視覺化與最佳化由 B/C 模組串接；任意旋轉仍未納入模型。
 
 弦段靠近導線時不保證與真實圓導線有相同精度，排除區是數值處理規則，並非有限線徑模型。此實作不含鐵芯、材料磁化、時變效應或導線內部磁場。

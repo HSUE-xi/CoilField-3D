@@ -1,6 +1,6 @@
 # 線圈磁場模擬共用 API
 
-本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A、B、C 的核心、圖形、取樣與最佳化 API，並串接 Streamlit。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由介面在輸入輸出邊界換算，核心不接受混合單位。
+本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A、B、C 三個功能模組的核心、圖形、取樣與最佳化 API，並串接 Streamlit。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由介面在輸入輸出邊界換算，核心不接受混合單位。
 
 ## 資料模型與方向
 
@@ -21,7 +21,7 @@ class Coil:
 
 radius_m 必須有限且 >0，turns 必須為正整數（拒絕 bool），center_m 必須恰有三個有限數。current_A 必須有限。任意旋轉留待擴充，第一版不加入未實作的 normal 欄位。
 
-## A 核心求解
+## A 模組核心求解
 
 ```python
 def calculate_field(
@@ -42,7 +42,7 @@ def calculate_field(
 
 空 points 接受 [] 或形狀 (0,3) 陣列。Coil 會將中心轉成不可變 tuple，並複製參數值，避免呼叫端改動原列表影響線圈。超出 float64 可運算範圍的極端參數，求解器以 ValueError 回報，不輸出未標示的 Inf。
 
-求解使用閉合多邊形弦段的中點近似。每一觀察點到任一「非零電流線圈」任一閉合弦段的最短距離 ≤ exclusion_m 時，該點整列回傳 NaN；不可只檢查弦中點距離。其餘點正常求和。B 用 np.isfinite(B).all(axis=1) 遮罩；C 遇無效點必須報錯，不可自行刪點讓目標區域隨候選間距改變。零電流線圈不觸發排除。
+求解使用閉合多邊形弦段的中點近似。每一觀察點到任一「非零電流線圈」任一閉合弦段的最短距離 ≤ exclusion_m 時，該點整列回傳 NaN；不可只檢查弦中點距離。其餘點正常求和。B 模組用 np.isfinite(B).all(axis=1) 遮罩；C 模組遇無效點必須報錯，不可自行刪點讓目標區域隨候選間距改變。零電流線圈不觸發排除。
 
 ```python
 coil = Coil(radius_m=0.1, current_A=1.0, turns=100,
@@ -52,7 +52,7 @@ B = calculate_field(np.array([[0., 0., 0.]]), [coil])
 # 解析基準為 +6.2831853e-4 T；360 段實測約 +6.2835841e-4 T。
 ```
 
-## C 取樣與均勻度
+## C 模組取樣與均勻度
 
 ```python
 def sample_sphere(radius_m: float, grid_n: int = 11) -> np.ndarray: ...
@@ -72,7 +72,7 @@ u_max = max(δ_i)/m              輔助最壞點偏差，無因次
 
 回傳 mean_B_T（三元素串列）、mean_norm_T（m）、u_rms、u_max、sample_count。min_mean_T 必須有限且 >0；若 m≤min_mean_T，或有 NaN/Inf，拋 ValueError。u_rms 同時反映方向與大小差異，不能換成 |B| 的變異係數卻沿用相同欄名。反向線圈中心場接近零，不適用此指標。
 
-## C 間距掃描
+## C 模組間距掃描
 
 ```python
 def optimize_spacing(
@@ -103,7 +103,7 @@ run_spacing_study(settings) 僅建立一次球內點集。粗掃包含上下界�
 
 study_files(study,settings) 回傳五個 UTF-8 文字檔的名稱與內容；study_zip 將它們包成可下載 ZIP。檔名為 spacing_coarse.csv、spacing_fine.csv、spacing_comparison.csv、spacing_points.csv、spacing_parameters.json。JSON 僅含允許的物理設定、取樣方法、結果、Python/NumPy 版本與 +08:00 產生時間，不匯出主機識別或本機位置。
 
-## B 圖形與匯出
+## B 模組圖形與匯出
 
 ```python
 def plot_field_3d(points, B, coils) -> plotly.graph_objects.Figure: ...
@@ -115,14 +115,14 @@ points、B 均為對齊的 (P,3)。plot_slice 的 plane 限 xy/xz/yz；點須位
 
 第一版三維圖以等長正規化錐形箭頭表示方向，另以取樣點顏色表示 ||B||（μT）；箭頭色彩不編碼場強。零場保留強度點但不畫箭頭。截面要求每個自由軸至少兩個取樣位置，等距性以 rtol=1e-7、atol=1e-12 m 檢查，不接受缺格或重複格點。所有非有限磁場向量均作為無效點處理，位置必須有限。
 
-B 另提供 SimulationSettings（不可變、所有物理量採 SI）、compute_simulation(settings) 與 export_html(figures, settings)。compute_simulation 一次將三維格點與三截面點集交給 A 的 calculate_field，回傳 volume=(points,B)、slices={xy:(points,B),xz:(points,B),yz:(points,B)}。slice_coordinates_m 依序為 XY 的 z、XZ 的 y、YZ 的 x；每張切面固定座標須位於觀察立方體內。
+B 模組另提供 SimulationSettings（不可變、所有物理量採 SI）、compute_simulation(settings) 與 export_html(figures, settings)。compute_simulation 一次將三維格點與三截面點集交給 A 模組的 calculate_field，回傳 volume=(points,B)、slices={xy:(points,B),xz:(points,B),yz:(points,B)}。slice_coordinates_m 依序為 XY 的 z、XZ 的 y、YZ 的 x；每張切面固定座標須位於觀察立方體內。
 
 Streamlit 介面以表單提交觸發計算，快取鍵包含完整設定（線圈、觀察範圍、兩種取樣密度、三個截面位置、segments、exclusion_m）。改動未提交時，圖旁標示上次計算設定；新計算失敗時清除舊圖與下載。三張截面共用 [0, 全部截面最大有限場強] 色階，全零時使用 [0,1] μT 以維持有效顯示。
 
-圖形函式只回傳 Figure，不寫檔、不重新求解。B 的介面處理 Figure HTML 匯出，C 負責掃描 CSV 匯出。CSV 使用 UTF-8、英文欄名與 SI 數值，另保存同名參數 JSON（線圈、取樣、排除距離、粗細掃範圍、版本、日期、硬體），points 另存 x_m,y_m,z_m CSV 以便精確重現。
+圖形函式只回傳 Figure，不寫檔、不重新求解。B 模組的介面處理 Figure HTML 匯出，C 模組處理掃描 CSV 匯出。CSV 使用 UTF-8、英文欄名與 SI 數值，另保存同名參數 JSON（線圈、取樣、排除距離、粗細掃範圍、版本與日期，不含本機識別資訊），points 另存 x_m,y_m,z_m CSV 以便精確重現。
 
-B 的 HTML 將 Plotly 程式內嵌一次，包含四張互動圖與允許的物理設定，不依賴外部 script 下載。JSON 僅序列化 SimulationSettings，不包含環境變數、主機資料或絕對路徑。
+B 模組的 HTML 將 Plotly 程式內嵌一次，包含四張互動圖與允許的物理設定，不依賴外部 script 下載。JSON 僅序列化 SimulationSettings，不包含環境變數、主機資料或絕對路徑。
 
 ## 首次串接樣例
 
-A 提供「原點單圈、兩個軸上點」與「d/R=1 雙圈、固定球內點」兩組真實輸出。B 可先用固定示意向量檢查畫圖，但畫面需標示測試資料；C 可先用軸上解析解開發掃描，不能把軸上取樣結果標為三維球域最佳化。Day 3 兩組都換接正式求解器。
+A 模組的串接樣例包含「原點單圈、兩個軸上點」與「d/R=1 雙圈、固定球內點」兩組真實輸出。開發 B 模組時可先用固定示意向量檢查畫圖，但畫面需標示測試資料；開發 C 模組時可先用軸上解析解測試掃描，不能把軸上取樣結果標為三維球域最佳化。原 Day 3 規劃已完成 B/C 模組與正式求解器的串接。
