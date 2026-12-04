@@ -16,6 +16,8 @@ def cached_study(settings):
 
 def _apply_best():
     settings, study, _ = st.session_state["spacing_study"]
+    st.session_state.pop("applied_spacing", None)
+    st.session_state.pop("spacing_apply_notice", None)
     preview = SimulationSettings(
         radius_m=settings.radius_m, current_A=settings.current_A, turns=settings.turns,
         mode="pair", spacing_m=study["best"]["spacing_m"], extent_m=1.5*settings.radius_m,
@@ -39,6 +41,10 @@ def _apply_best():
         "xy_z": 0.0, "xz_y": 0.0, "yz_x": 0.0,
     }.items():
         st.session_state[name] = value
+    st.session_state["applied_spacing"] = (settings, preview.spacing_m)
+    st.session_state["spacing_apply_notice"] = (
+        f"已套用最佳間距 {preview.spacing_m*100:g} cm；上方磁場預覽與左側參數已更新。"
+    )
 
 
 def render_optimization():
@@ -65,6 +71,7 @@ def render_optimization():
         submitted = st.form_submit_button("掃描線圈間距", key="opt_submit", type="primary")
     if submitted:
         st.session_state.pop("spacing_study", None)
+        st.session_state.pop("applied_spacing", None)
         try:
             settings = StudySettings(
                 radius_m=radius/100, current_A=current, turns=turns,
@@ -121,4 +128,8 @@ def render_optimization():
                        file_name="coil_spacing_study.zip", mime="application/zip",
                        on_click="ignore", key="study_download")
     st.button("套用最佳間距至磁場預覽", key="apply_optimization", on_click=_apply_best)
+    applied = st.session_state.get("applied_spacing")
+    if applied is not None and applied[0] == settings and "computed" in st.session_state:
+        st.success(f"已套用最佳雙線圈配置：d/R={best['ratio']:g}，間距 {applied[1]*100:g} cm。"
+                   "頁面上方的磁場預覽已重新計算，左側參數已同步更新。")
     st.caption("套用會切換成雙線圈，將預覽範圍設為 ±1.5R，並把三個截面移回中心。")

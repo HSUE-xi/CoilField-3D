@@ -4,7 +4,7 @@
 
 ## 目前狀態
 
-本專案已完成 A 組核心求解、B 組三維圖／截面圖與 C 組固定球域間距最佳化，全部串接 Streamlit。A 組軸上解析驗證最大相對誤差約 0.00635%；目前共 57 項物理、圖形、最佳化與操作測試通過。
+本專案已完成 A/B/C 串接與全系統整合驗收。核心求解、三維圖／截面圖、固定球域間距最佳化、瀏覽器 ZIP 下載與最佳間距套用均已驗證。A 組軸上解析驗證最大相對誤差約 0.00635%；目前共 61 項測試通過，並已在乾淨環境依 requirements.txt 重現。
 
 規劃承接「普通物理報告規劃」對話中的三人方案。A、B、C 是三位成員的角色代號；原先建議由使用者擔任 A 兼整合，實際姓名與意願仍待確認。三組程式的公開介面與單位約定見 API_SPEC.md。
 
@@ -29,12 +29,14 @@ Windows PowerShell 以 `.venv/Scripts/python.exe` 執行以下指令；macOS 或
 啟動操作介面：
 
 ```sh
-.venv/Scripts/python.exe -m streamlit run app.py --browser.gatherUsageStats=false
+.venv/Scripts/python.exe -m streamlit run app.py --server.address=127.0.0.1 --browser.gatherUsageStats=false
 ```
 
 從左側設定單圈或雙圈、半徑、電流、匝數與間距，按「計算磁場」。四個分頁分別顯示三維圖與三張截面；半徑等長度以 cm 輸入、排除距離以 mm 輸入，內部統一轉為 SI。可下載離線互動 HTML 與計算參數 JSON。詳細操作與驗收見 [B 組視覺化紀錄](docs/B_VALIDATION.md)。
 
 頁面下方的「磁場均勻度與線圈間距最佳化」可獨立設定球域、取樣密度與掃描範圍，按「掃描線圈間距」執行粗掃及細掃，並與 d/R=1 比較。下載 ZIP 包含粗掃／細掃／配置比較／固定球內點集 CSV，以及參數 JSON。按「套用最佳間距至磁場預覽」即可切換為最佳雙圈配置。
+
+套用成功會出現一次性的浮動通知，按鈕旁也會保留完成提示；左側設定與上方圖表已同步重算。手動重算預覽或重新掃描會清除舊套用提示。完整步驟見 [操作說明](docs/USER_GUIDE.md)，驗收證據見 [全系統整合驗收](docs/INTEGRATION_ACCEPTANCE.md)。
 
 重現 C 組預設研究與敏感度實驗：
 
@@ -61,6 +63,7 @@ B = calculate_field([[0.0, 0.0, 0.0], [0.0, 0.0, 0.1]], [coil])
 4. 各自閱讀 [A 開發指南](A_GROUP_GUIDE.md)、[B 開發指南](B_GROUP_GUIDE.md)、[C 開發指南](C_GROUP_GUIDE.md)。
 5. [10 天時程與進度](PROGRESS.md)：每日成果及整合關卡。
 6. [隊友交接](TEAM_HANDOFF.md)：啟動清單與可轉貼訊息草稿。
+7. [操作說明](docs/USER_GUIDE.md)及[全系統驗收](docs/INTEGRATION_ACCEPTANCE.md)：安裝、展示與重現核對。
 
 ## 預定工具與目錄
 

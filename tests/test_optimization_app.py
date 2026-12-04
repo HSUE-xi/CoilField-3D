@@ -57,6 +57,52 @@ class OptimizationAppTests(unittest.TestCase):
         self.assertEqual(app.selectbox(key="mode").value, "同軸雙線圈")
         self.assertAlmostEqual(app.number_input(key="spacing").value/100, best["spacing_m"])
         self.assertEqual(len(app.get("plotly_chart")), 7)
+        self.assertEqual(len(app.success), 1)
+        self.assertIn("已套用最佳雙線圈配置", app.success[0].value)
+        self.assertEqual(len(app.get("toast")), 1)
+
+    def test_nondefault_best_survives_preview_recalculation(self):
+        app = self.start()
+        app.number_input(key="opt_sphere").set_value(0.3)
+        app.number_input(key="opt_lower").set_value(0.96)
+        app.number_input(key="opt_upper").set_value(1.04)
+        app.selectbox(key="opt_grid").set_value(11)
+        app.selectbox(key="opt_segments").set_value(360)
+        app.selectbox(key="opt_coarse").set_value(0.02)
+        app.selectbox(key="opt_fine").set_value(0.002)
+        app = self.study(app)
+        self.assertAlmostEqual(app.session_state["spacing_study"][1]["best"]["ratio"], 0.998)
+        app.button(key="apply_optimization").click().run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertIn("9.98 cm", app.success[0].value)
+        self.assertAlmostEqual(app.number_input(key="spacing").value, 9.98)
+        app.button(key="preview_submit").click().run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertAlmostEqual(app.session_state["computed"][0].spacing_m, 0.0998)
+        self.assertEqual(len(app.success), 0)
+        self.assertEqual(len(app.get("toast")), 0)
+
+    def test_new_study_clears_previous_apply_confirmation(self):
+        app = self.study(self.start())
+        app.button(key="apply_optimization").click().run()
+        self.assertEqual(len(app.success), 1)
+        app = self.study(app)
+        self.assertEqual(len(app.success), 0)
+        self.assertNotIn("applied_spacing", app.session_state)
+
+    def test_failed_apply_clears_preview_but_keeps_valid_study(self):
+        app = self.study(self.start())
+        app.button(key="apply_optimization").click().run()
+        with patch("src.optimization.interface.compute_simulation", side_effect=ValueError("test")):
+            app.button(key="apply_optimization").click().run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(len(app.error), 1)
+        self.assertNotIn("computed", app.session_state)
+        self.assertNotIn("applied_spacing", app.session_state)
+        self.assertIn("spacing_study", app.session_state)
+        self.assertEqual(len(app.success), 0)
+        self.assertEqual(len(app.get("plotly_chart")), 3)
+        self.assertEqual(len(app.get("toast")), 0)
 
     def test_invalid_range_clears_previous_study_and_download(self):
         app = self.study(self.start())

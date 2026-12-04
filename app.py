@@ -41,6 +41,9 @@ def main():
     st.set_page_config(page_title="CoilField-3D｜線圈磁場", page_icon="🧲", layout="wide")
     st.title("線圈磁場模擬")
     st.caption("從線圈配置到空間磁場｜畢奧－沙伐定律 · 三維方向 · 截面強度")
+    notice = st.session_state.pop("spacing_apply_notice", None)
+    if notice is not None:
+        st.toast(notice, icon="✅", duration="long")
     with st.sidebar:
         st.header("線圈與觀察設定")
         st.caption("修改後按「計算磁場」套用；下方圖表標示上次已計算的設定。")
@@ -68,6 +71,7 @@ def main():
     if submitted:
         # Invalidate previous results before validation/solve, including failures.
         st.session_state.pop("computed", None)
+        st.session_state.pop("applied_spacing", None)
         try:
             settings = SimulationSettings(
                 radius_m=radius/100, current_A=current, turns=turns,
