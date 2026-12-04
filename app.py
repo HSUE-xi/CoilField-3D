@@ -10,6 +10,7 @@ import streamlit as st
 from src.visualization import (
     SimulationSettings, compute_simulation, export_html, plot_field_3d, plot_slice,
 )
+from src.optimization.interface import render_optimization
 
 
 @st.cache_data(max_entries=6, ttl=600, show_spinner=False)
@@ -61,7 +62,9 @@ def main():
             segments = st.selectbox("每圈離散線段數", [90, 180, 360, 720], index=2, key="segments")
             exclusion = st.number_input("導線排除距離（mm）", 0.01, 5.0,
                                         0.1, 0.1, key="exclusion")
-            submitted = st.form_submit_button("計算磁場", type="primary")
+            submitted = st.form_submit_button("計算磁場", type="primary", key="preview_submit")
+    if st.session_state.pop("preview_apply_error", False):
+        st.error("套用最佳配置時預覽計算未完成，請降低預覽取樣密度後重試。")
     if submitted:
         # Invalidate previous results before validation/solve, including failures.
         st.session_state.pop("computed", None)
@@ -85,6 +88,7 @@ def main():
                     "- 旋轉三維圖，觀察磁場方向與線圈幾何。\n"
                     "- 比較 XY、XZ、YZ 截面中的磁場強度。\n"
                     "- 切換雙線圈並調整間距，觀察中心磁場分布。")
+        render_optimization()
         return
 
     settings, result, elapsed = st.session_state["computed"]
@@ -118,7 +122,8 @@ def main():
         st.write("理想細導線、靜態電流、線圈平行 XY 平面；雙圈同向電流、中心位於 z=±d/2。"
                  "從 +z 朝原點看，正電流為逆時針。所有計算使用 m、A、T；介面以 cm、mm 輸入。"
                  "導線附近的空白是數值排除區，不代表真實零磁場。")
-        st.caption("目前提供手動調整間距；自動最佳化待 C 組串接。")
+        st.caption("下方可進行固定球域的間距最佳化，並套用最佳候選至這個預覽。")
+    render_optimization()
 
 
 if __name__ == "__main__":

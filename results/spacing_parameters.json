@@ -1,0 +1,53 @@
+{
+  "settings": {
+    "radius_m": 0.1,
+    "current_A": 1.0,
+    "turns": 100,
+    "sphere_radius_ratio": 0.2,
+    "grid_n": 11,
+    "ratio_min": 0.5,
+    "ratio_max": 1.5,
+    "coarse_step": 0.02,
+    "fine_step": 0.002,
+    "fine_half_width": 0.02,
+    "segments": 360,
+    "exclusion_m": 0.0001
+  },
+  "sample_count": 515,
+  "sampling": "integer_grid_closed_ball_equal_weights_ij",
+  "ratio_decimal_places": 12,
+  "min_mean_T": 1e-12,
+  "best": {
+    "ratio": 1.0,
+    "spacing_m": 0.1,
+    "u_rms": 0.0004149501538249798,
+    "u_max": 0.0017786417258619472,
+    "mean_Bx_T": 0.0,
+    "mean_By_T": 4.736287696398035e-25,
+    "mean_Bz_T": 0.0008992287739973782,
+    "mean_norm_T": 0.0008992287739973782,
+    "sample_count": 515,
+    "segments": 360,
+    "runtime_s": 0.06991709999965678
+  },
+  "helmholtz": {
+    "ratio": 1.0,
+    "spacing_m": 0.1,
+    "u_rms": 0.0004149501538249798,
+    "u_max": 0.0017786417258619472,
+    "mean_Bx_T": 0.0,
+    "mean_By_T": 4.736287696398035e-25,
+    "mean_Bz_T": 0.0008992287739973782,
+    "mean_norm_T": 0.0008992287739973782,
+    "sample_count": 515,
+    "segments": 360,
+    "runtime_s": 0.06991709999965678
+  },
+  "boundary_best": false,
+  "baseline_in_range": true,
+  "improvement_percent": 0.0,
+  "python_version": "3.12.1",
+  "numpy_version": "2.5.5",
+  "generated_at": "2026-12-04T23:07:12.712918+08:00",
+  "algorithm": "fixed_ball_coarse_fine_spacing_v1"
+}

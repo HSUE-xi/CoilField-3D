@@ -19,7 +19,7 @@ class AppTests(unittest.TestCase):
     def calculate(self, app):
         app.select_slider(key="vector_n").set_value(3)
         app.select_slider(key="slice_n").set_value(21)
-        app.button[0].click().run()
+        app.button(key="preview_submit").click().run()
         self.assertEqual(len(app.exception), 0)
         return app
 
@@ -59,11 +59,11 @@ class AppTests(unittest.TestCase):
         app = self.calculate(self.start())
         first = app.session_state["computed"][1]["volume"][1].copy()
         app.number_input(key="current").set_value(-1.0)
-        app.button[0].click().run()
+        app.button(key="preview_submit").click().run()
         self.assertEqual(len(app.exception), 0)
         assert_allclose(app.session_state["computed"][1]["volume"][1], -first, equal_nan=True)
         app.number_input(key="current").set_value(0.0)
-        app.button[0].click().run()
+        app.button(key="preview_submit").click().run()
         self.assertEqual(len(app.exception), 0)
         self.assertTrue(np.all(app.session_state["computed"][1]["volume"][1] == 0))
         self.assertTrue(any("電流為零" in item.value for item in app.info))
@@ -71,7 +71,7 @@ class AppTests(unittest.TestCase):
     def test_invalid_slice_clears_old_figures_and_downloads(self):
         app = self.calculate(self.start())
         app.number_input(key="xy_z").set_value(50.0)
-        app.button[0].click().run()
+        app.button(key="preview_submit").click().run()
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(len(app.error), 1)
         self.assertNotIn("computed", app.session_state)
@@ -82,7 +82,7 @@ class AppTests(unittest.TestCase):
         app = self.calculate(self.start())
         app.number_input(key="current").set_value(1.234567)
         with patch("src.visualization.simulation.calculate_field", side_effect=ValueError("test")):
-            app.button[0].click().run()
+            app.button(key="preview_submit").click().run()
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(len(app.error), 1)
         self.assertNotIn("computed", app.session_state)

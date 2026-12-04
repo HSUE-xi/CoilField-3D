@@ -1,10 +1,10 @@
 # 線圈磁場模擬共用 API
 
-本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A 核心的 Coil、calculate_field 與 B 的 plot_field_3d、plot_slice，C 介面仍待實作。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
+本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A、B、C 的核心、圖形、取樣與最佳化 API，並串接 Streamlit。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由介面在輸入輸出邊界換算，核心不接受混合單位。
 
 ## 資料模型與方向
 
-已實作的公開匯入點為 src.physics、src.visualization，請從專案根目錄執行。src.optimization 為後續預定匯入點。核心另公開教學近似常數 MU0（H/m）。
+已實作的公開匯入點為 src.physics、src.visualization、src.optimization，請從專案根目錄執行。核心另公開教學近似常數 MU0（H/m）。
 
 ```python
 @dataclass(frozen=True)
@@ -61,6 +61,8 @@ def evaluate_uniformity(B: np.ndarray, *, min_mean_T=1e-12) -> dict: ...
 
 sample_sphere 在以原點為中心的 [-a,a]³ 產生 grid_n³ 格點，依 x、y、z 順序以 indexing='ij' 展平，保留 x²+y²+z²≤a²（僅邊界比較可用明確記錄的浮點容差），包含中心、不重複。radius_m 有限且 >0，grid_n 為奇數且 ≥3。此為固定點集的等權指標，並非精確體積積分。
 
+實作以整數格點 i,j,k∈[-h,h]、h=(grid_n−1)/2，判斷 i²+j²+k²≤h²，再乘 a/h 轉成 m，因此球面點的納入不依賴浮點容差。grid_n=11、21 分別保留 515、4169 點。半徑與格點尺度超出 float64 可表示範圍時回報 ValueError。
+
 evaluate_uniformity 要求非空 (P,3) 有限陣列。令 b̄=mean(B,axis=0)、m=||b̄||、δ_i=||B_i-b̄||：
 
 ```text
@@ -90,6 +92,16 @@ mean_norm_T,sample_count,segments,runtime_s
 ```
 
 ratio、u_rms、u_max 無因次；runtime_s 為該候選求解與指標計算的實測秒數。不得回傳預填的假時間。粗掃與細掃分別保留結果，最後合併比較並說明邊界解；兩次掃描共用相同 points。
+
+### 完整研究流程
+
+src.optimization 另公開不可變的 StudySettings、run_spacing_study、study_files 與 study_zip。StudySettings 預設 R=0.1 m、I=1 A、N=100、a/R=0.2、grid_n=11、d/R∈[0.5,1.5]、coarse_step=0.02、fine_step=0.002、fine_half_width=0.02、segments=360、exclusion_m=1e-4 m。
+
+run_spacing_study(settings) 僅建立一次球內點集。粗掃包含上下界，若 1 位於範圍內也明確納入；細掃於粗掃最佳點附近 ±fine_half_width，裁切到原範圍，並保留粗掃最佳點。掃描比值以小數 12 位去重；完整研究流程限制最小細掃步長 1e-6、格點至 31、線段至 1440，及每階段約 200 個區間，以限制互動成本，低階 optimize_spacing 不套用這些預覽上限。
+
+回傳 points、coarse、fine、rows（合併去重排序）、best（完整列）、helmholtz（d/R=1 完整列）、improvement_percent、boundary_best 與 baseline_in_range。即使基準在掃描範圍外仍獨立計算，且不將其混入候選最小值。改善百分比為 100×(u_ref−u_best)/u_ref，基準為零時回傳 None，最佳候選較差時可為負值。
+
+study_files(study,settings) 回傳五個 UTF-8 文字檔的名稱與內容；study_zip 將它們包成可下載 ZIP。檔名為 spacing_coarse.csv、spacing_fine.csv、spacing_comparison.csv、spacing_points.csv、spacing_parameters.json。JSON 僅含允許的物理設定、取樣方法、結果、Python/NumPy 版本與 +08:00 產生時間，不匯出主機識別或本機位置。
 
 ## B 圖形與匯出
 
