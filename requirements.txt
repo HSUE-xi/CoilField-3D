@@ -1,2 +1,4 @@
-# A-group core only; visualization dependencies will be added by B.
+# Core solver and interactive visualization.
 numpy>=1.26,<3
+plotly>=6,<7
+streamlit>=1.68,<2

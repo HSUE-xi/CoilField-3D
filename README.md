@@ -4,13 +4,13 @@
 
 ## 目前狀態
 
-本專案已完成 A 組的圓形線圈核心求解器與單圈軸上解析驗證。360 段、41 點的最大相對誤差約 0.00635%，14 項核心測試通過。視覺化介面與最佳化模組尚待 B、C 組實作。
+本專案已完成 A 組的圓形線圈核心求解器與 B 組的 Streamlit 介面，提供單圈／雙圈三維向量圖及 XY、XZ、YZ 截面熱力圖。A 組軸上解析驗證最大相對誤差約 0.00635%；目前共 34 項物理、圖形與操作測試通過。C 組自動最佳化尚待實作。
 
-規劃承接「普通物理報告規劃」對話中的三人方案。A、B、C 是三位成員的角色代號；原先建議由使用者擔任 A 兼整合，實際姓名與意願仍待確認。A 的 Coil 與 calculate_field 已實作，其餘模組仍依 API_SPEC.md 規劃開發。
+規劃承接「普通物理報告規劃」對話中的三人方案。A、B、C 是三位成員的角色代號；原先建議由使用者擔任 A 兼整合，實際姓名與意願仍待確認。A 的 Coil、calculate_field 與 B 的圖形 API 已實作，C 組依 API_SPEC.md 規劃開發。
 
 ## 安裝與執行
 
-使用 Python 3.12，在專案根目錄執行。requirements.txt 目前只列 A 組核心所需 NumPy，不預先安裝尚未使用的介面套件。
+使用 Python 3.12，在專案根目錄執行。requirements.txt 包含 NumPy、Plotly 與 Streamlit。
 
 ```sh
 python -m venv .venv
@@ -25,6 +25,14 @@ Windows PowerShell 以 `.venv/Scripts/python.exe` 執行以下指令；macOS 或
 ```
 
 驗證會在 results/ 產生軸上 41 點 CSV、線段數收斂 CSV 與參數 JSON；超出誤差門檻時以非零狀態結束。[A 組實作與驗證紀錄](docs/A_VALIDATION.md) 說明模型、結果及限制。
+
+啟動操作介面：
+
+```sh
+.venv/Scripts/python.exe -m streamlit run app.py --browser.gatherUsageStats=false
+```
+
+從左側設定單圈或雙圈、半徑、電流、匝數與間距，按「計算磁場」。四個分頁分別顯示三維圖與三張截面；半徑等長度以 cm 輸入、排除距離以 mm 輸入，內部統一轉為 SI。可下載離線互動 HTML 與計算參數 JSON。詳細操作與驗收見 [B 組視覺化紀錄](docs/B_VALIDATION.md)。
 
 ```python
 from src.physics import Coil, calculate_field
@@ -46,7 +54,7 @@ B = calculate_field([[0.0, 0.0, 0.0], [0.0, 0.0, 0.1]], [coil])
 
 ## 預定工具與目錄
 
-核心使用 Python、NumPy。B 組預定使用 Plotly、Streamlit；C 組預定採確定性網格掃描，不需要機器學習。
+核心使用 Python、NumPy，視覺化使用 Plotly、Streamlit；C 組預定採確定性網格掃描，不需要機器學習。
 
 ```text
 專案根目錄/
@@ -59,7 +67,7 @@ B = calculate_field([[0.0, 0.0, 0.0], [0.0, 0.0, 0.1]], [coil])
   results/             實測 CSV、圖形與執行條件
 ```
 
-上表同時列出後續預定結構；visualization、optimization 與 app.py 尚未建立。目前可執行的是 physics 核心、測試及解析驗證範例。
+上表同時列出後續預定結構；optimization 尚未建立。目前可執行 physics 核心、visualization 圖形、app.py 介面、測試及解析驗證範例。
 
 ## 提交前隱私檢查
 

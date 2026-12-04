@@ -10,7 +10,7 @@ import sys
 
 
 PATTERNS = {
-    "absolute Windows path": re.compile(r"(?i)[a-z]:[\\/][^\s]"),
+    "absolute Windows path": re.compile(r"(?i)(?<![a-z0-9])[a-z]:[\\/][^\s]"),
     "absolute home path": re.compile(r"/(?:Users|home)/[^/\s]+"),
     "UNC path": re.compile(r"\\\\[A-Za-z0-9_.-]+\\[A-Za-z0-9_$.-]+"),
     "private key": re.compile(r"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----"),

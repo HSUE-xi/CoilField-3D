@@ -1,10 +1,10 @@
 # 線圈磁場模擬共用 API
 
-本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A 核心的 Coil、calculate_field，B/C 介面仍待實作與串接。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
+本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A 核心的 Coil、calculate_field 與 B 的 plot_field_3d、plot_slice，C 介面仍待實作。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
 
 ## 資料模型與方向
 
-已實作的公開匯入點為 src.physics，請從專案根目錄執行。src.optimization、src.visualization 為後續預定匯入點。核心另公開教學近似常數 MU0（H/m）。
+已實作的公開匯入點為 src.physics、src.visualization，請從專案根目錄執行。src.optimization 為後續預定匯入點。核心另公開教學近似常數 MU0（H/m）。
 
 ```python
 @dataclass(frozen=True)
@@ -101,7 +101,15 @@ def plot_slice(points, B, *, plane: str, coordinate_m: float
 
 points、B 均為對齊的 (P,3)。plot_slice 的 plane 限 xy/xz/yz；點須位於 coordinate_m 指定平面上的完整規則格點，容差 1e-10 m，以座標排序重建網格，不依賴呼叫端展平順序。不合格輸入拋 ValueError。熱力圖顯示 ||B||，無效值留白並標示；3D 圖濾除 NaN、零向量不做除零正規化，註明箭頭是否經正規化。圖軸標 m 或顯示換算後單位，色條標 T 或 μT。
 
+第一版三維圖以等長正規化錐形箭頭表示方向，另以取樣點顏色表示 ||B||（μT）；箭頭色彩不編碼場強。零場保留強度點但不畫箭頭。截面要求每個自由軸至少兩個取樣位置，等距性以 rtol=1e-7、atol=1e-12 m 檢查，不接受缺格或重複格點。所有非有限磁場向量均作為無效點處理，位置必須有限。
+
+B 另提供 SimulationSettings（不可變、所有物理量採 SI）、compute_simulation(settings) 與 export_html(figures, settings)。compute_simulation 一次將三維格點與三截面點集交給 A 的 calculate_field，回傳 volume=(points,B)、slices={xy:(points,B),xz:(points,B),yz:(points,B)}。slice_coordinates_m 依序為 XY 的 z、XZ 的 y、YZ 的 x；每張切面固定座標須位於觀察立方體內。
+
+Streamlit 介面以表單提交觸發計算，快取鍵包含完整設定（線圈、觀察範圍、兩種取樣密度、三個截面位置、segments、exclusion_m）。改動未提交時，圖旁標示上次計算設定；新計算失敗時清除舊圖與下載。三張截面共用 [0, 全部截面最大有限場強] 色階，全零時使用 [0,1] μT 以維持有效顯示。
+
 圖形函式只回傳 Figure，不寫檔、不重新求解。B 的介面處理 Figure HTML 匯出，C 負責掃描 CSV 匯出。CSV 使用 UTF-8、英文欄名與 SI 數值，另保存同名參數 JSON（線圈、取樣、排除距離、粗細掃範圍、版本、日期、硬體），points 另存 x_m,y_m,z_m CSV 以便精確重現。
+
+B 的 HTML 將 Plotly 程式內嵌一次，包含四張互動圖與允許的物理設定，不依賴外部 script 下載。JSON 僅序列化 SimulationSettings，不包含環境變數、主機資料或絕對路徑。
 
 ## 首次串接樣例
 
