@@ -1,0 +1,2 @@
+# A-group core only; visualization dependencies will be added by B.
+numpy>=1.26,<3

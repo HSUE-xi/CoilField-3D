@@ -1,10 +1,10 @@
 # 線圈磁場模擬共用 API
 
-本文件定義待實作的 v0.1 介面，Day 2 由三人確認。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
+本文件定義 v0.1 介面。2026 年 12 月 4 日已實作 A 核心的 Coil、calculate_field，B/C 介面仍待實作與串接。全程 SI 單位：位置 m、電流 A、磁場 T。介面可顯示 cm、μT，但由 B 在輸入輸出邊界換算，核心不接受混合單位。
 
 ## 資料模型與方向
 
-預定公開匯入點：src.physics、src.optimization、src.visualization。開發環境先以專案根目錄執行，正式匯入方式在建立套件時驗證。
+已實作的公開匯入點為 src.physics，請從專案根目錄執行。src.optimization、src.visualization 為後續預定匯入點。核心另公開教學近似常數 MU0（H/m）。
 
 ```python
 @dataclass(frozen=True)
@@ -40,6 +40,8 @@ def calculate_field(
 | chunk_size | 正整數，僅影響記憶體配置，不應改變物理結果 |
 | 錯誤 | 不符形狀、非有限值、非法參數統一 ValueError，訊息指出欄位 |
 
+空 points 接受 [] 或形狀 (0,3) 陣列。Coil 會將中心轉成不可變 tuple，並複製參數值，避免呼叫端改動原列表影響線圈。超出 float64 可運算範圍的極端參數，求解器以 ValueError 回報，不輸出未標示的 Inf。
+
 求解使用閉合多邊形弦段的中點近似。每一觀察點到任一「非零電流線圈」任一閉合弦段的最短距離 ≤ exclusion_m 時，該點整列回傳 NaN；不可只檢查弦中點距離。其餘點正常求和。B 用 np.isfinite(B).all(axis=1) 遮罩；C 遇無效點必須報錯，不可自行刪點讓目標區域隨候選間距改變。零電流線圈不觸發排除。
 
 ```python
@@ -47,7 +49,7 @@ coil = Coil(radius_m=0.1, current_A=1.0, turns=100,
             center_m=(0.0, 0.0, 0.0))
 B = calculate_field(np.array([[0., 0., 0.]]), [coil])
 # shape (1,3)，Bx/By 接近零，Bz 接近 +6.2831853e-4 T。
-# 這是解析基準，不是已執行結果。
+# 解析基準為 +6.2831853e-4 T；360 段實測約 +6.2835841e-4 T。
 ```
 
 ## C 取樣與均勻度
