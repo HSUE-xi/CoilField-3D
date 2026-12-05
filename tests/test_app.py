@@ -68,6 +68,17 @@ class AppTests(unittest.TestCase):
         self.assertTrue(np.all(app.session_state["computed"][1]["volume"][1] == 0))
         self.assertTrue(any("電流為零" in item.value for item in app.info))
 
+    def test_download_names_use_completed_settings_after_unsubmitted_edits(self):
+        from src.downloads import preview_filename
+        app = self.calculate(self.start())
+        completed = app.session_state["computed"][0]
+        app.number_input(key="current").set_value(2.0)
+        with patch("src.downloads.preview_filename", wraps=preview_filename) as names:
+            app.run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual([call.args for call in names.call_args_list],
+                         [(completed, "html"), (completed, "json")])
+
     def test_invalid_slice_clears_old_figures_and_downloads(self):
         app = self.calculate(self.start())
         app.number_input(key="xy_z").set_value(50.0)

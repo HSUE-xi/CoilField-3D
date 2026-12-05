@@ -33,6 +33,16 @@ class OptimizationAppTests(unittest.TestCase):
         self.assertEqual(len(app.dataframe), 1)
         self.assertFalse(app.button(key="apply_optimization").disabled)
 
+    def test_zip_name_uses_completed_study_after_unsubmitted_edits(self):
+        from src.downloads import study_filename
+        app = self.study(self.start())
+        completed, result, _ = app.session_state["spacing_study"]
+        app.number_input(key="opt_sphere").set_value(0.3)
+        with patch("src.optimization.interface.study_filename", wraps=study_filename) as name:
+            app.run()
+        self.assertEqual(len(app.exception), 0)
+        name.assert_called_once_with(completed, result["best"]["ratio"])
+
     def test_study_units_and_grid_changes_invalidate_cached_results(self):
         app = self.start()
         app.number_input(key="opt_radius").set_value(20.0)

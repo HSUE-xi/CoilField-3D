@@ -27,7 +27,7 @@ def _arrays(points, B):
 
 
 def plot_field_3d(points, B, coils) -> go.Figure:
-    """Normalized direction cones and separate magnitude-colored sample dots."""
+    """Slender equal-length shafts with small direction heads and field-colored dots."""
     points, field = _arrays(points, B)
     try:
         coils = tuple(coils)
@@ -43,7 +43,7 @@ def plot_field_3d(points, B, coils) -> go.Figure:
         fig.add_trace(go.Scatter3d(
             x=positions[:, 0], y=positions[:, 1], z=positions[:, 2],
             mode="markers", name="磁場強度", customdata=values * 1e6,
-            marker=dict(size=3, color=magnitude * 1e6, colorscale="Viridis",
+            marker=dict(size=2.5, color=magnitude * 1e6, colorscale="Viridis",
                         cmin=0, cmax=float(magnitude.max()*1e6) or 1,
                         colorbar=dict(title="|B| (μT)", thickness=14)),
             hovertemplate="x=%{x:.4g} m<br>y=%{y:.4g} m<br>z=%{z:.4g} m"
@@ -57,17 +57,31 @@ def plot_field_3d(points, B, coils) -> go.Figure:
             for axis in range(3):
                 steps = np.diff(np.unique(points[:, axis]))
                 spacings.extend(steps[steps > 1e-12])
-            arrow_length = 0.6 * min(spacings) if spacings else (
+            arrow_length = 0.5 * min(spacings) if spacings else (
                 0.1 * max((c.radius_m for c in coils), default=0.1)
             )
             directions = values[nonzero] / magnitude[nonzero, None] * arrow_length
             locations = positions[nonzero]
+            tips = locations + directions
+            heads = 0.22 * directions
             fig.add_trace(go.Cone(
-                x=locations[:, 0], y=locations[:, 1], z=locations[:, 2],
-                u=directions[:, 0], v=directions[:, 1], w=directions[:, 2],
-                anchor="tail", sizemode="raw", sizeref=1, showscale=False,
+                x=tips[:, 0], y=tips[:, 1], z=tips[:, 2],
+                u=heads[:, 0], v=heads[:, 1], w=heads[:, 2],
+                anchor="tip", sizemode="raw", sizeref=1, showscale=False,
                 colorscale=[[0, "#2563eb"], [1, "#2563eb"]],
-                name="正規化方向", hoverinfo="skip",
+                name="磁場方向", hoverinfo="skip",
+            ))
+            # NaN separators prevent connecting independent arrows. Shafts overlap
+            # the small heads slightly to avoid visible gaps at different angles.
+            shafts = np.full((len(locations), 3, 3), np.nan)
+            shafts[:, 0] = locations
+            shafts[:, 1] = locations + 0.82 * directions
+            shaft_points = shafts.reshape(-1, 3)
+            fig.add_trace(go.Scatter3d(
+                x=shaft_points[:, 0], y=shaft_points[:, 1], z=shaft_points[:, 2],
+                mode="lines", line=dict(color="#2563eb", width=3),
+                name="方向箭身", showlegend=False, hoverinfo="skip",
+                connectgaps=False,
             ))
     angles = np.linspace(0, 2*np.pi, 181)
     for index, coil in enumerate(coils, 1):

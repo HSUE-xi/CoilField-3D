@@ -73,7 +73,17 @@ class PlotTests(unittest.TestCase):
         figure = plot_field_3d(points, field, [])
         cones = figure.data[1]
         lengths = np.linalg.norm(np.column_stack((cones.u, cones.v, cones.w)), axis=1)
-        assert_allclose(lengths, [0.06, 0.06])
+        assert_allclose(lengths, [0.011, 0.011])
+        tips = np.column_stack((cones.x, cones.y, cones.z))
+        assert_allclose(np.linalg.norm(tips-points, axis=1), [0.05, 0.05])
+        assert_allclose((tips-points)/0.05, field/np.linalg.norm(field, axis=1)[:, None])
+        self.assertEqual(cones.anchor, "tip")
+        shafts = figure.data[2]
+        shaft_points = np.column_stack((shafts.x, shafts.y, shafts.z)).reshape(-1, 3, 3)
+        assert_allclose(shaft_points[:, 0], points)
+        assert_allclose(shaft_points[:, 1], points+0.82*(tips-points))
+        self.assertTrue(np.isnan(shaft_points[:, 2]).all())
+        self.assertFalse(shafts.connectgaps)
         assert_allclose(figure.data[0].marker.color, [1, 5])
         self.assertEqual(cones.sizemode, "raw")
         self.assertFalse(cones.showscale)

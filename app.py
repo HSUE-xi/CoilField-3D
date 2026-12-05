@@ -11,6 +11,7 @@ from src.visualization import (
     SimulationSettings, compute_simulation, export_html, plot_field_3d, plot_slice,
 )
 from src.optimization.interface import render_optimization
+from src.downloads import preview_filename
 
 
 @st.cache_data(max_entries=6, ttl=600, show_spinner=False)
@@ -119,9 +120,9 @@ def main():
                             config={"displaylogo": False})
     a, b = st.columns(2)
     a.download_button("下載完整互動圖（HTML）", export_html(figures, settings),
-                      file_name="coil_field_report.html", mime="text/html", on_click="ignore")
+                      file_name=preview_filename(settings, "html"), mime="text/html", on_click="ignore")
     b.download_button("下載計算參數（JSON）", json.dumps(asdict(settings), indent=2),
-                      file_name="coil_field_parameters.json", mime="application/json", on_click="ignore")
+                      file_name=preview_filename(settings, "json"), mime="application/json", on_click="ignore")
     with st.expander("模型與閱讀方式"):
         st.write("理想細導線、靜態電流、線圈平行 XY 平面；雙圈同向電流、中心位於 z=±d/2。"
                  "從 +z 朝原點看，正電流為逆時針。所有計算使用 m、A、T；介面以 cm、mm 輸入。"

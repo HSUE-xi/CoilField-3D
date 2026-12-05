@@ -5,6 +5,7 @@ from time import perf_counter
 import streamlit as st
 
 from src.visualization import SimulationSettings, compute_simulation
+from src.downloads import study_filename
 from .plots import comparison_slices, plot_spacing_scan
 from .study import StudySettings, run_spacing_study, study_zip
 
@@ -125,7 +126,7 @@ def render_optimization():
                "圓外未納入球域均勻度。亥姆霍茲配置是中心局部理論基準，有限球域的最佳間距可能略有偏移。")
     st.caption("比較色階放大至兩圖共同的最小與最大強度，沒有從零開始，以呈現細微變化；請依色條讀取實際 μT 值。")
     st.download_button("下載最佳化數據（ZIP）", study_zip(study, settings),
-                       file_name="coil_spacing_study.zip", mime="application/zip",
+                       file_name=study_filename(settings, best["ratio"]), mime="application/zip",
                        on_click="ignore", key="study_download")
     st.button("套用最佳間距至磁場預覽", key="apply_optimization", on_click=_apply_best)
     applied = st.session_state.get("applied_spacing")
